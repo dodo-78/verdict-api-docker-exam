@@ -19,6 +19,9 @@ jobs:
       - name: Recuperer le code
         uses: actions/checkout@v4
 
+      - name: Construire l'image
+        run: docker build -t verdict-api:ci .
+
       - name: Creer le fichier secret
         run: echo -n "$VERDICT_API_KEY" > verdict_api_key.txt
 
@@ -31,6 +34,10 @@ jobs:
         run: |
           docker compose --profile test up \
             --build --abort-on-container-exit --exit-code-from tests
+
+      - name: Recuperer le rapport de test
+        if: always()
+        run: docker compose --profile test cp tests:/reports/report.txt report.txt
 
       - name: Arreter la stack de test
         if: always()
@@ -45,6 +52,16 @@ jobs:
           severity: HIGH,CRITICAL
           exit-code: "1"
           ignore-unfixed: true
+          output: trivy-report.txt
+
+      - name: Publier les rapports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rapports
+          path: |
+            report.txt
+            trivy-report.txt
 
       - name: Normaliser le namespace en minuscules
         id: ns
