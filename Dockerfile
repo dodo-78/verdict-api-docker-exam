@@ -34,6 +34,7 @@ FROM python:3.12-slim AS final
 
 # curl est necessaire au HEALTHCHECK.
 RUN apt-get update \
+    && apt-get upgrade -y \
     && apt-get install -y --no-install-recommends curl \
     && rm -rf /var/lib/apt/lists/*
 
