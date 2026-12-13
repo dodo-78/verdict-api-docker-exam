@@ -12,13 +12,15 @@ jobs:
     permissions:
       contents: read
       packages: write   # autorise le GITHUB_TOKEN a pousser sur GHCR
+    env:
+      VERDICT_API_KEY: ${{ secrets.VERDICT_API_KEY }}
 
     steps:
       - name: Recuperer le code
         uses: actions/checkout@v4
 
-      - name: Construire l'image
-        run: docker build -t verdict-api:ci .
+      - name: Creer le fichier secret
+        run: echo -n "$VERDICT_API_KEY" > verdict_api_key.txt
 
       # Les tests interrogent l'artefact reel a travers le reseau Docker, via
       # le profile "test" de Compose. On construit l'image de test, on lance la
@@ -39,7 +41,7 @@ jobs:
       - name: Scanner l'image avec Trivy
         uses: aquasecurity/trivy-action@master
         with:
-          image-ref: sillage-api:ci
+          image-ref: verdict-api:ci
           severity: HIGH,CRITICAL
           exit-code: "1"
           ignore-unfixed: true
