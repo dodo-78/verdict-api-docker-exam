@@ -1,0 +1,51 @@
+services:
+  qdrant:
+    image: qdrant/qdrant:v1.18.2
+    volumes:
+      - qdrant-storage:/qdrant/storage
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c ':> /dev/tcp/127.0.0.1/6333' || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  api:
+    build: .
+    ports:
+      - "${API_PORT:-8000}:8000"
+    environment:
+      QDRANT_URL: ${QDRANT_URL:-http://qdrant:6333}
+    volumes:
+      - hf-cache:/home/appuser/.cache/huggingface
+    secrets:
+      - verdict_api_key
+    depends_on:
+      qdrant:
+        condition: service_healthy
+
+  tests:
+    build:
+      context: .
+      dockerfile: tests/Dockerfile
+    environment:
+      API_URL: http://api:8000
+      REPORT_FILE: /reports/report.txt
+    volumes:
+      - reports:/reports
+    secrets:
+      - verdict_api_key
+    depends_on:
+      api:
+        condition: service_healthy
+    profiles:
+      - test
+
+secrets:
+  verdict_api_key:
+    file: verdict_api_key.txt
+
+volumes:
+  qdrant-storage:
+  hf-cache:
+  reports:
